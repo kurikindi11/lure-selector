@@ -16,7 +16,22 @@
   tSel.onclick = () => showTab(false); tLog.onclick = () => showTab(true);
 
   // ---- 保存 ----
-  function load(){ try { const d = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(d) ? d : []; } catch(e){ return []; } }
+  function migrate(d){
+    // 旧形式（結果1つ・時間の段階）を、回数と分に直す
+    (d || []).forEach(tr => (tr.uses || []).forEach(u => {
+      if (u.res !== undefined){
+        u.hit = u.res === 0 ? 1 : 0; u.bara = u.res === 1 ? 1 : 0; u.bite = u.res === 2 ? 1 : 0; u.chase = u.res === 3 ? 1 : 0; delete u.res;
+      }
+      if (typeof u.min === 'number' && u.min < 4 && u.mins === undefined){ u.mins = [5, 10, 20, 30][u.min]; }
+      if (u.mins === undefined) u.mins = typeof u.min === 'number' ? u.min : 0;
+      delete u.min;
+      if (u.size !== undefined){ u.sizes = u.size; delete u.size; }
+      ['hit','bara','bite','chase'].forEach(k => { u[k] = Number(u[k]) || 0; });
+      if (u.sizes === undefined) u.sizes = '';
+    }));
+    return d;
+  }
+  function load(){ try { const d = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(d) ? migrate(d) : []; } catch(e){ return []; } }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(trips)); } catch(e){ alertMsg('保存できませんでした。ブラウザの設定を確認してください。'); } }
   let trips = load();
 
@@ -26,8 +41,8 @@
   const BAIT = DIMS[5].opts.slice(0, 5).concat(['なし・不明']);
   const CASTS = ['アップ', 'クロス', 'ダウン'];
   const SPEED = ['デッドスロー', 'スロー', '普通', '速い'];
-  const MINS = ['5分', '10分', '20分', '30分以上'];
-  const RES = ['ヒット', 'バラし', 'バイト', 'チェイス', '無反応'];
+  const ADD_MINS = [5, 10, 20, 30];
+  const CNT = [['hit', 'ヒット'], ['bara', 'バラし'], ['bite', 'バイト'], ['chase', 'チェイス']];
   const LURE_OPTS = LURES.map(L => L.n + '　' + L.c);
 
   // ---- 入力中の状態 ----
@@ -42,7 +57,7 @@
     return {id: Date.now(), dt, place: last ? last.place : '阿賀野川河口', field: last ? last.field : 0, struct: null,
       t: null, l: null, f: null, w: null, tide: autoTide(dt), rain: null, bait: null, boil: null, memo: '', uses: []};
   }
-  const blankUse = () => ({lure: null, cast: null, speed: null, min: null, res: null, size: '', memo: ''});
+  const blankUse = () => ({lure: null, cast: null, speed: null, mins: 0, hit: 0, bara: 0, bite: 0, chase: 0, sizes: '', memo: ''});
   let cur = null;          // 入力中・編集中の釣行（保存済みならidが一致）
   let use = blankUse();    // 入力中のルアー記録
   let useEdit = -1;        // 編集中のルアー記録の番号
@@ -60,9 +75,9 @@
 
   function useLine(u){
     const L = typeof u.lure === 'number' ? (LURE_OPTS[u.lure] || '（不明）') : (u.lure || '（不明）');
-    const r = RES[u.res] || '';
-    return esc(L) + '｜' + [CASTS[u.cast], SPEED[u.speed], MINS[u.min]].filter(Boolean).map(esc).join('・') +
-      '｜<b>' + esc(r) + (u.size ? ' ' + esc(u.size) + 'cm' : '') + '</b>' + (u.memo ? '｜' + esc(u.memo) : '');
+    const r = CNT.filter(([k]) => u[k] > 0).map(([k, lb]) => lb + u[k]).join('・') || '無反応';
+    return esc(L) + '｜' + [CASTS[u.cast], SPEED[u.speed], u.mins ? u.mins + '分' : ''].filter(Boolean).map(esc).join('・') +
+      '｜<b>' + esc(r) + (u.sizes ? '（' + esc(u.sizes) + 'cm）' : '') + '</b>' + (u.memo ? '｜' + esc(u.memo) : '');
   }
   function tripHead(tr){
     const st = tr.field !== null && tr.struct !== null ? STRUCT[FIELDS[tr.field]][tr.struct].n : '';
@@ -97,7 +112,7 @@
       const editing = trips.some(x => x.id === cur.id);
       h += '<div class="panel"><p class="ph">① 釣行の条件' + (editing ? '（編集中）' : '') + '</p>' +
         '<div class="row"><label class="row-h" for="lg-dt">日時</label><input class="inp" type="datetime-local" id="lg-dt" value="' + esc(cur.dt) + '"></div>' +
-        '<div class="row"><label class="row-h" for="lg-place">場所</label><input class="inp" id="lg-place" value="' + esc(cur.place) + '"></div>' +
+        '<div class="row"><label class="row-h" for="lg-place">場所</label><input class="inp" id="lg-place" placeholder="例）阿賀野川河口 左岸" value="' + esc(cur.place) + '"></div>' +
         chips('フィールド', FIELDS, cur.field, null, reg('field', v => { if (cur.field !== v) cur.struct = null; cur.field = v; })) +
         (cur.field !== null ? chips('地形', STRUCT[FIELDS[cur.field]].map(s => s.n), cur.struct, null, reg('struct', v => cur.struct = v)) : '') +
         chips('水色', DIMS[0].opts, cur.t, null, reg('t', v => cur.t = v)) +
@@ -108,7 +123,7 @@
         chips('前日の雨', YN, cur.rain, null, reg('rain', v => cur.rain = v)) +
         chips('ベイト', BAIT, cur.bait, null, reg('bait', v => cur.bait = v)) +
         chips('ボイル', YN, cur.boil, null, reg('boil', v => cur.boil = v)) +
-        '<div class="row"><label class="row-h" for="lg-tmemo">メモ（任意）</label><input class="inp" id="lg-tmemo" value="' + esc(cur.memo) + '"></div></div>';
+        '<div class="row"><label class="row-h" for="lg-tmemo">メモ（任意）</label><input class="inp" id="lg-tmemo" placeholder="例）前日雨・ベイト確認できず・風ほぼなし" value="' + esc(cur.memo) + '"></div></div>';
 
       h += '<div class="panel"><p class="ph">② 投げたルアー（替えるたびに追加）</p>' +
         '<div class="row"><label class="row-h" for="lg-lure">ルアー</label><select class="inp" id="lg-lure"><option value="">選んでください</option>' +
@@ -116,12 +131,20 @@
           LURE_OPTS.map(o => '<option value="' + esc(o) + '"' + (use.lure === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></div>' +
         chips('投げる方向', CASTS, use.cast, null, reg('cast', v => use.cast = v)) +
         chips('巻く速さ', SPEED, use.speed, null, reg('speed', v => use.speed = v)) +
-        chips('使った時間', MINS, use.min, null, reg('min', v => use.min = v)) +
-        chips('結果', RES, use.res, null, reg('res', v => use.res = v)) +
-        (use.res === 0 || use.res === 1 ? '<div class="row"><label class="row-h" for="lg-size">サイズ（cm）</label><input class="inp" id="lg-size" inputmode="numeric" value="' + esc(use.size) + '"></div>' : '') +
-        '<div class="row"><label class="row-h" for="lg-umemo">メモ（任意）</label><input class="inp" id="lg-umemo" value="' + esc(use.memo) + '"></div>' +
+        '<div class="row"><label class="row-h" for="lg-mins">使った時間（分）</label><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+          '<input class="inp" id="lg-mins" type="number" inputmode="numeric" min="0" placeholder="例）25" value="' + (use.mins || '') + '" style="width:6em">' +
+          ADD_MINS.map(m => '<button type="button" class="chip" data-addmin="' + m + '">＋' + m + '</button>').join('') +
+          '<button type="button" class="btn sub2" data-addmin="0">0に戻す</button></div></div>' +
+        '<div class="row"><div class="row-h">反応の回数（なければ0のまま＝無反応）</div>' +
+          CNT.map(([k, lb]) => '<div style="display:flex;align-items:center;gap:10px;margin:4px 0"><span style="min-width:5em">' + lb + '</span>' +
+            '<button type="button" class="chip" data-cnt="' + k + '" data-d="-1" aria-label="' + lb + 'を1減らす">−</button>' +
+            '<b style="min-width:2em;text-align:center;font-size:17px" aria-live="polite">' + use[k] + '</b>' +
+            '<button type="button" class="chip" data-cnt="' + k + '" data-d="1" aria-label="' + lb + 'を1増やす">＋</button></div>').join('') + '</div>' +
+        (use.hit > 0 || use.bara > 0 ? '<div class="row"><label class="row-h" for="lg-size">サイズ（cm・複数はカンマ区切り）</label><input class="inp" id="lg-size" inputmode="text" placeholder="例）87, 70" value="' + esc(use.sizes) + '"></div>' : '') +
+        '<div class="row"><label class="row-h" for="lg-umemo">メモ（任意）</label><input class="inp" id="lg-umemo" placeholder="例）21:30 流心脇・手前でヒット／回収直前にバイト" value="' + esc(use.memo) + '"></div>' +
         '<p class="err" id="lg-err" aria-live="polite">' + esc(msg) + '</p>' +
         '<button class="btn" id="lg-adduse" type="button" style="width:100%">' + (useEdit >= 0 ? 'このルアー記録を更新' : 'このルアーを記録に追加') + '</button>' +
+        (useEdit < 0 ? '<p class="meta" style="margin:6px 0 0">同じルアー・同じ方向をもう一度追加すると、前の記録に時間と回数を足します。</p>' : '') +
         (useEdit >= 0 ? '<button class="btn sub2" id="lg-canceluse" type="button" style="margin-top:8px">編集をやめる</button>' : '') +
         (cur.uses.length ? '<div class="sub">この釣行の記録（' + cur.uses.length + '件）</div>' + cur.uses.map((u, i) =>
           '<div class="use"><span>' + useLine(u) + '</span><span style="white-space:nowrap"><button class="btn sub2" data-ue="' + i + '" type="button">編集</button> <button class="btn sub2" data-ud="' + i + '" type="button">削除</button></span></div>').join('') : '') +
@@ -156,15 +179,18 @@
     if (g('lg-place')) cur.place = g('lg-place').value.trim();
     if (g('lg-tmemo')) cur.memo = g('lg-tmemo').value.trim();
     if (g('lg-lure')) use.lure = g('lg-lure').value === '' ? null : g('lg-lure').value;
-    if (g('lg-size')) use.size = g('lg-size').value.replace(/[^0-9.]/g, '');
+    if (g('lg-size')) use.sizes = g('lg-size').value.replace(/[、，\s]+/g, ',').replace(/[^0-9.,]/g, '').replace(/,+/g, ',').replace(/^,|,$/g, '').split(',').filter(Boolean).join(', ');
+    if (g('lg-mins')) { const m = parseInt(g('lg-mins').value, 10); use.mins = isNaN(m) || m < 0 ? 0 : m; }
     if (g('lg-umemo')) use.memo = g('lg-umemo').value.trim();
   }
 
   function bind(){
-    root.querySelectorAll('button.chip').forEach(b => b.onclick = () => {
+    root.querySelectorAll('[data-addmin]').forEach(b => b.onclick = () => { readInputs(); const m = Number(b.dataset.addmin); use.mins = m ? (use.mins || 0) + m : 0; msg = ''; draw(); });
+    root.querySelectorAll('[data-cnt]').forEach(b => b.onclick = () => { readInputs(); const k = b.dataset.cnt; use[k] = Math.max(0, use[k] + Number(b.dataset.d)); msg = ''; draw(); });
+    root.querySelectorAll('button.chip[data-k]').forEach(b => b.onclick = () => {
       readInputs(); const k = b.dataset.k, i = Number(b.dataset.i);
       const curVal = {field: cur.field, struct: cur.struct, t: cur.t, l: cur.l, f: cur.f, w: cur.w, tide: cur.tide, rain: cur.rain, bait: cur.bait, boil: cur.boil,
-        cast: use.cast, speed: use.speed, min: use.min, res: use.res}[k];
+        cast: use.cast, speed: use.speed}[k];
       SETTERS[k](curVal === i ? null : i); msg = ''; draw();
     });
     const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
@@ -172,10 +198,17 @@
     on('lg-adduse', () => {
       readInputs();
       if (use.lure === null){ msg = 'ルアーを選んでください'; draw(); return; }
-      if (use.res === null){ msg = '結果を選んでください'; draw(); return; }
-      if (use.min === null){ msg = '使った時間を選んでください（無反応の記録に必要です）'; draw(); return; }
+      if (!use.mins){ msg = '使った時間を入れてください（無反応の記録に必要です）'; draw(); return; }
       const u = Object.assign({}, use);
-      if (useEdit >= 0) cur.uses[useEdit] = u; else cur.uses.push(u);
+      const same = useEdit < 0 ? cur.uses.findIndex(x => x.lure === u.lure && x.cast === u.cast) : -1;
+      if (useEdit >= 0) cur.uses[useEdit] = u;
+      else if (same >= 0){
+        const x = cur.uses[same];
+        x.mins += u.mins; CNT.forEach(([k]) => { x[k] += u[k]; });
+        x.sizes = [x.sizes, u.sizes].filter(Boolean).join(', ');
+        x.memo = [x.memo, u.memo].filter(Boolean).join('／');
+        if (x.speed === null) x.speed = u.speed;
+      } else cur.uses.push(u);
       const keep = {lure: use.lure, cast: use.cast, speed: use.speed};
       use = Object.assign(blankUse(), useEdit >= 0 ? {} : {cast: keep.cast, speed: keep.speed});
       useEdit = -1; msg = ''; persistIfSaved(); draw();
@@ -206,7 +239,7 @@
         const data = JSON.parse(k >= 0 ? raw.slice(k + MARK.length) : raw);
         if (!Array.isArray(data)) throw 0;
         if (!confirm(data.length + '釣行を読み込みます。今の記録（' + trips.length + '釣行）は置き換わります。よろしいですか？')) return;
-        trips = data; save(); draw();
+        trips = migrate(data); save(); draw();
       } catch(e){ if (er) er.textContent = '読み込めませんでした。「メモ用にコピー」した全文をそのまま貼り付けてください。'; }
     });
     const imp = $('lg-import'); if (imp) imp.oninput = () => { const er = $('lg-imperr'); if (er) er.textContent = ''; };
