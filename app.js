@@ -1,4 +1,4 @@
-let field = null, struct = null, cast = 0;
+let field = null, struct = null, cast = 0, advOpen = false, tideOpen = false;
 const sel = {};
 const formEl = document.getElementById('form');
 
@@ -27,24 +27,18 @@ function build(){
 
   const p2 = document.createElement('div'); p2.className = 'panel';
   p2.innerHTML = '<p class="ph">② CONDITIONS</p>';
-  DIMS.slice(0, 5).forEach(d => p2.appendChild(chipRow(d.label, d.opts,
-    () => sel[d.k] === undefined ? null : sel[d.k], v => { if (v === null) delete sel[d.k]; else sel[d.k] = v; })));
+  const dimRow = d => chipRow(d.label, d.opts,
+    () => sel[d.k] === undefined ? null : sel[d.k], v => { if (v === null) delete sel[d.k]; else sel[d.k] = v; });
+  DIMS.slice(0, 3).forEach(d => p2.appendChild(dimRow(d)));
+  // 水深・風・ベイト・目的・投げる方向は、たたんでおく（開いた状態は作り直しても保つ）
+  const adv = document.createElement('details'); adv.className = 'adv'; adv.open = advOpen;
+  const nAdv = ['dp','w','b','g'].filter(k => sel[k] !== undefined).length + (cast ? 1 : 0);
+  adv.innerHTML = '<summary>詳しい条件（水深・風・ベイト・目的・投げる方向）' + (nAdv ? '　' + nAdv + '件選択中' : '') + '</summary>';
+  adv.addEventListener('toggle', () => { advOpen = adv.open; });
+  [3, 4, 5, 6].forEach(i => adv.appendChild(dimRow(DIMS[i])));
+  adv.appendChild(chipRow('投げる方向（任意）', CAST, () => cast, v => cast = v === null ? 0 : v));
+  p2.appendChild(adv);
   formEl.appendChild(p2);
-
-  const p3 = document.createElement('div'); p3.className = 'panel';
-  p3.innerHTML = '<p class="ph">③ BAIT</p>';
-  const db = DIMS[5];
-  p3.appendChild(chipRow(db.label, db.opts, () => sel.b === undefined ? null : sel.b,
-    v => { if (v === null) delete sel.b; else sel.b = v; }));
-  formEl.appendChild(p3);
-
-  const p4 = document.createElement('div'); p4.className = 'panel';
-  p4.innerHTML = '<p class="ph">④ PURPOSE</p>';
-  const dg = DIMS[6];
-  p4.appendChild(chipRow(dg.label, dg.opts, () => sel.g === undefined ? null : sel.g,
-    v => { if (v === null) delete sel.g; else sel.g = v; }));
-  p4.appendChild(chipRow('投げる方向（任意）', CAST, () => cast, v => cast = v === null ? 0 : v));
-  formEl.appendChild(p4);
 }
 document.getElementById('reset').onclick = () => {
   field = null; struct = null; cast = 0;
@@ -175,7 +169,8 @@ function render(){
   const resEl = document.getElementById('results'), howEl = document.getElementById('howto'), rotEl = document.getElementById('rotation');
   if (field === null && !Object.keys(sel).length){
     resEl.innerHTML = '<div class="empty">フィールドか条件を1つ以上選んでください。</div>';
-    howEl.innerHTML = ''; rotEl.innerHTML = '<li class="empty">条件を選ぶと表示されます。</li>'; return;
+    howEl.innerHTML = ''; rotEl.innerHTML = '<li class="empty">条件を選ぶと表示されます。</li>';
+    document.getElementById('toppick').innerHTML = ''; return;
   }
   const ranked = LURES.map(L => ({L, s: score(L)})).sort((a, b) => b.s.total - a.s.total || a.L.main - b.L.main);
   // 基本はミノー系（表層〜シャロー）から入る。レンジを下げる必要がある時だけ、全体から選ぶ
@@ -183,6 +178,7 @@ function render(){
   const pool = needDeep ? ranked : ranked.filter(y => y.L.main <= 1);
   const first = pool[0] || ranked[0];
   resEl.innerHTML = firstCard(first, needDeep);
+  document.getElementById('toppick').innerHTML = '<span>🎯 ' + esc(first.L.n) + '<span class="meta" style="color:inherit;opacity:.85">　' + esc(first.L.c) + '</span></span><span class="tp-s">' + stars(first.s) + ' ↓</span>';
   howEl.innerHTML = howto(first.L);
 
   const used = new Set([first.L.n]);
@@ -211,6 +207,11 @@ function render(){
 }
 build();
 render();
+(function(){
+  const tp = document.getElementById('toppick'); if (!tp) return;
+  const go = () => { const r = document.getElementById('results'); if (r && r.scrollIntoView) r.scrollIntoView({behavior: 'smooth', block: 'start'}); };
+  tp.onclick = go; tp.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+})();
 
 // BOX一覧（手持ちの確認用）
 (function(){
@@ -220,8 +221,9 @@ render();
     const xs = LURES.filter(L => L.main === r);
     if (!xs.length) return '';
     return '<div class="sub">' + nm + '（' + xs.length + '本）</div><ul class="flow">' +
-      xs.map(L => '<li><span class="fk" style="min-width:12em">' + esc(L.n) + '</span><span>' + esc(L.c) + (L.wt ? '　' + esc(L.wt) : '') + '</span></li>').join('') + '</ul>';
-  }).join('') + '<div class="meta" style="margin-top:8px">合計 ' + LURES.length + ' 本。ここにあるルアーだけが、判定の候補です。</div></div>';
+      xs.map(L => '<li><span class="fk" style="min-width:12em;color:var(--ink)">' + esc(L.n) + '</span><span>' + esc(L.c) + (L.wt ? '　' + esc(L.wt) : '') + '</span></li>').join('') + '</ul>';
+  }).join('') + '<div class="meta" style="margin-top:8px">合計 ' + LURES.length + ' 件（サイレントアサシン99Fは2本で1件）。ここにあるルアーだけが、判定の候補です。</div></div>';
+  const sm = document.getElementById('boxsum'); if (sm) sm.textContent = '📦 手持ちルアー（' + LURES.length + '件）・水深図';
 })();
 
 // ===== 潮汐（参考表示のみ。ルアー選定の点数には使わない）。tide.js が無くても本体は動く =====
@@ -278,7 +280,7 @@ function renderTide(){
   const src = '<p class="meta" style="margin:6px 0 12px">出典：気象庁「潮位表」（新潟西港・新潟東港の推算潮位）／データ期間：' +
     esc(TIDE_DATA.from) + '〜' + esc(TIDE_DATA.to) + '</p>';
   if (t.out){
-    el.innerHTML = '<div class="panel"><p class="ph">🌊 潮汐（参考）</p><p class="meta">データ期間外です。tide.js の更新が必要です。ルアー選定はそのまま使えます。</p>' + src + '</div>';
+    el.innerHTML = '<details class="panel fold"><summary>🌊 潮汐：データ期間外（tide.js の更新が必要）</summary><p class="meta">ルアー選定はそのまま使えます。</p>' + src + '</details>';
     return;
   }
   const fmt = arr => arr.length ? arr.map(s => { const [tm, cm] = s.split('/'); return tm + '（' + cm + 'cm）'; }).join('　') : 'なし';
@@ -286,8 +288,8 @@ function renderTide(){
   const stateTxt = t.state === null ? '—' : STATE[t.state];
   const sub = t.state === 2 && t.near ? t.near.label + ' ' + t.near.tm + ' の前後30分'
             : (t.nextEv ? '次は ' + t.nextEv.label + ' ' + t.nextEv.tm : '');
-  el.innerHTML = '<div class="panel"><p class="ph">🌊 潮汐（参考）</p>' +
-    '<div class="meta" style="margin-top:-6px">阿賀野川河口付近：近隣2地点（新潟西港・東港）から算出した参考値</div>' +
+  el.innerHTML = '<details class="panel fold"' + (tideOpen ? ' open' : '') + '><summary>🌊 ' + stateTxt + '　' + t.level + 'cm　<span class="meta">' + esc(sub) + '（参考）</span></summary>' +
+    '<div class="meta">阿賀野川河口付近：近隣2地点（新潟西港・東港）から算出した参考値</div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-top:6px">' +
       '<div><span class="meta">今の潮位</span> <b style="font-size:20px">' + t.level + 'cm</b></div>' +
       '<div><span class="meta">潮の動き</span> <b style="font-size:18px;color:var(--accent)">' + stateTxt + '</b> <span class="meta">' + esc(sub) + '</span></div>' +
@@ -299,7 +301,8 @@ function renderTide(){
     (t.next ? '<div><span class="k">明日の満潮</span><span>' + fmt(t.next.hi) + '</span></div><div><span class="k">明日の干潮</span><span>' + fmt(t.next.lo) + '</span></div>' : '') +
     '</div>' +
     '<p class="meta" style="margin:8px 0 0">潮はルアー選定の点数には使っていません。新潟は潮位差が数十cmと小さく、河口の流れは川の流量・雨・放流の影響が大きいので、流れは現場で見て選んでください。潮止まりの判定（満潮・干潮の前後30分）も目安で、流れが止まることを保証するものではありません。</p>' +
-    src + '</div>';
+    src + '</details>';
+  const d = el.querySelector('details'); if (d) d.addEventListener('toggle', () => { tideOpen = d.open; });
 }
 renderTide();
 setInterval(renderTide, 10 * 60 * 1000);
@@ -333,6 +336,6 @@ setInterval(renderTide, 10 * 60 * 1000);
     });
   });
   h += '<div class="meta" style="margin-top:10px">※実釣での使い分けを整理した目安です。メーカーの公表レンジと実際の水深は同じ意味ではありません。流れの強さ・巻き速度・ラインの角度で変わります。</div>';
-  const card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '12px'; card.innerHTML = h;
+  const card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '4px'; card.innerHTML = h;
   box.insertAdjacentElement('afterend', card);
 })();
