@@ -203,7 +203,7 @@ function render(){
     '<div class="meta">' + esc(s.d) + '</div>' +
     '<div class="nextlure">→ <b>' + esc(s.x.L.n) + '</b><span class="meta">　' + esc(s.x.L.c) + '　' + RANGE[s.x.L.main] + '</span></div>' +
     '<div class="meta">' + esc(s.why) + '</div></li>').join('') +
-    '<li class="meta">ルアーを替える前に、引く速さとコース（流れの上・横切り・下）を変えるのも一手です。</li>';
+    '<li class="meta">ルアーを替える前に、引く速さとコース（流れの上・横切り・下）を変えるのも一手です。魚の鼻先にルアーを置くつもりで、キャスト地点をアップ → クロス → ダウンと少しずつ刻んでいきます。</li>';
 }
 build();
 render();
