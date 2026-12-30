@@ -1,4 +1,4 @@
-const CACHE = 'lure-selector-v20';
+const CACHE = 'lure-selector-v21';
 const ASSETS = ['./', './index.html', './tide.js', './data.js', './app.js', './log.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {

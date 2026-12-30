@@ -222,8 +222,8 @@ render();
     if (!xs.length) return '';
     return '<div class="sub">' + nm + '（' + xs.length + '本）</div><ul class="flow">' +
       xs.map(L => '<li><span class="fk" style="min-width:12em;color:var(--ink)">' + esc(L.n) + '</span><span>' + esc(L.c) + (L.wt ? '　' + esc(L.wt) : '') + '</span></li>').join('') + '</ul>';
-  }).join('') + '<div class="meta" style="margin-top:8px">合計 ' + LURES.length + ' 件（サイレントアサシン99Fは2本で1件）。ここにあるルアーだけが、判定の候補です。</div></div>';
-  const sm = document.getElementById('boxsum'); if (sm) sm.textContent = '📦 手持ちルアー（' + LURES.length + '件）・水深図';
+  }).join('') + '<div class="meta" style="margin-top:8px">合計 ' + LURES.length + ' 本。ここにあるルアーだけが、判定の候補です。</div></div>';
+  const sm = document.getElementById('boxsum'); if (sm) sm.textContent = '📦 手持ちルアー（' + LURES.length + '本）・水深図';
 })();
 
 // ===== 潮汐（参考表示のみ。ルアー選定の点数には使わない）。tide.js が無くても本体は動く =====
@@ -313,9 +313,9 @@ setInterval(renderTide, 10 * 60 * 1000);
   const G = [
     ['0〜30cm','表層','#378ADD',[['GIANT DOG-X SW',0,10],['カゲロウ124F',0,30],['komomo SF-125',0,30],['iBORN 118F shallow',5,30]]],
     ['30〜50cm','シャロー','#1D9E75',[['スネコン90S',0,40,80],['ブローウィン125F-Slim',10,50],['YOICHI 99 LIGHT',10,50,80],['スネコン130S',10,50,100],['スカーナッシュ140F',20,60],['komomo 125 counter',30,60,100],['かっ飛び棒130BR',0,60,150]]],
-    ['40〜80cm','ミドルシャロー','#BA7517',[['kosuke 85F',30,70],['サイレントアサシン99F ×2',30,70],['kosuke 110F',40,80],['サスケ真烈波140',30,80],['sasuke 140 裂波',30,80]]],
+    ['40〜80cm','ミドルシャロー','#BA7517',[['kosuke 85F',30,70],['サイレントアサシン99F キャンディ',30,70],['サイレントアサシン99F Nボラ',30,70],['kosuke 110F',40,80],['サスケ真烈波140',30,80],['sasuke 140 裂波',30,80]]],
     ['70〜120cm前後','中層','#D85A30',[['sasuke 120S 裂風',70,100],['sasuke 140S 裂風',70,120],['邪道スーサン',30,100,130],['ローリングベイト77',50,150],['レンジバイブ70ES',50,200]]],
-    ['100cm〜ボトム','ボトム','#7F77DD',[['VJ-16',80,200],['鉄PAN 14/20/26g ×3',100,200],['レビン ミニヘビー',100,200],['ナレージ65',100,200],['ジョルティ15g',100,200],['サリュー30g',100,200]]]
+    ['100cm〜ボトム','ボトム','#7F77DD',[['VJ-16',80,200],['鉄PAN 14g',80,200],['鉄PAN 20g',100,200],['鉄PAN 26g',100,200],['レビン ミニヘビー',100,200],['ナレージ65',100,200],['ジョルティ15g',100,200],['サリュー30g',100,200]]]
   ];
   const p = v => v / 200 * 100;
   const COL = 'grid-template-columns:minmax(0,11em) minmax(0,1fr);display:grid;gap:10px;align-items:center';
