@@ -318,19 +318,26 @@ setInterval(renderTide, 10 * 60 * 1000);
     ['100cm〜ボトム','ボトム','#7F77DD',[['VJ-16',80,200],['鉄PAN 14g',80,200],['鉄PAN 20g',100,200],['鉄PAN 26g',100,200],['レビン ミニヘビー',100,200],['ナレージ65',100,200],['ジョルティ15g',100,200],['サリュー30g',100,200]]]
   ];
   const p = v => v / 200 * 100;
-  const COL = 'grid-template-columns:minmax(0,11em) minmax(0,1fr);display:grid;gap:10px;align-items:center';
-  const track = 'position:relative;height:10px;background:rgba(128,128,128,.15);border-radius:5px';
+  if (!document.getElementById('dz-style')){
+    const st = document.createElement('style'); st.id = 'dz-style';
+    st.textContent = '.dz-row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:10px;align-items:center;min-height:24px}' +
+      '.dz-nm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.dz-tr{position:relative;height:10px;background:rgba(128,128,128,.15);border-radius:5px}' +
+      '.dz-ax{position:relative;height:16px}' +
+      '@media (max-width:560px){.dz-row{grid-template-columns:minmax(0,1fr);gap:3px;margin-bottom:7px}.dz-sp{display:none}.dz-nm{white-space:normal}}';
+    document.head.appendChild(st);
+  }
   let h = '<div class="sub">水深別ルアーローテーション</div>' +
-    '<div class="meta">水面から深い方向へ探るイメージ（手持ち30本）</div>' +
-    '<div class="meta" style="display:flex;gap:14px;margin:6px 0">' +
+    '<div class="meta">水面から深い方向へ探るイメージ（手持ち' + LURES.length + '本・目盛りはcm）</div>' +
+    '<div class="meta" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0">' +
       '<span><span style="display:inline-block;width:16px;height:8px;border-radius:4px;background:#878787"></span> 主なレンジ</span>' +
       '<span><span style="display:inline-block;width:16px;height:8px;border-radius:4px;background:#878787;opacity:.3"></span> 沈めて届くレンジ（シンキング）</span></div>' +
-    '<div style="' + COL + '"><span></span><div class="meta" style="position:relative;height:16px">' +
-      [0,50,100,150,200].map(v => '<span style="position:absolute;left:' + p(v) + '%;transform:translateX(-' + (v === 200 ? 100 : v ? 50 : 0) + '%)">' + (v === 200 ? '200cm〜' : v) + '</span>').join('') + '</div></div>';
+    '<div class="dz-row"><span class="dz-sp"></span><div class="meta dz-ax">' +
+      [0,50,100,150,200].map(v => '<span style="position:absolute;left:' + p(v) + '%;transform:translateX(-' + (v === 200 ? 100 : v ? 50 : 0) + '%)">' + (v === 200 ? '200〜' : v) + '</span>').join('') + '</div></div>';
   G.forEach(([rg, lb, c, items]) => {
-    h += '<div style="' + COL + ';margin:12px 0 4px"><b>' + rg + '</b><span class="meta">' + lb + '</span></div>';
+    h += '<div style="display:flex;align-items:baseline;gap:10px;margin:14px 0 6px"><b>' + rg + '</b><span class="meta">' + lb + '</span></div>';
     items.forEach(([n, a, b, e]) => {
-      h += '<div style="' + COL + ';height:24px"><span style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(n) + '</span><div style="' + track + '">' +
+      h += '<div class="dz-row"><span class="dz-nm">' + esc(n) + '</span><div class="dz-tr">' +
         (e ? '<div style="position:absolute;top:0;height:10px;border-radius:0 5px 5px 0;opacity:.3;left:' + p(b) + '%;width:' + p(e - b) + '%;background:' + c + '"></div>' : '') +
         '<div style="position:absolute;top:0;height:10px;border-radius:5px;left:' + p(a) + '%;width:' + Math.max(p(b - a), 2) + '%;background:' + c + '"></div></div></div>';
     });
