@@ -303,3 +303,36 @@ function renderTide(){
 }
 renderTide();
 setInterval(renderTide, 10 * 60 * 1000);
+
+// ===== 水深別ルアーローテーション（手持ちの目安。判定の点数には使わない） =====
+(function(){
+  const box = document.getElementById('boxlist'); if (!box || !box.insertAdjacentElement) return;
+  const G = [
+    ['0〜30cm','表層','#378ADD',[['GIANT DOG-X SW',0,10],['カゲロウ124F',0,30],['komomo SF-125',0,30],['iBORN 118F shallow',5,30]]],
+    ['30〜50cm','シャロー','#1D9E75',[['スネコン90S',0,40,80],['ブローウィン125F-Slim',10,50],['YOICHI 99 LIGHT',10,50,80],['スネコン130S',10,50,100],['スカーナッシュ140F',20,60],['komomo 125 counter',30,60,100],['かっ飛び棒130BR',0,60,150]]],
+    ['40〜80cm','ミドルシャロー','#BA7517',[['kosuke 85F',30,70],['サイレントアサシン99F ×2',30,70],['kosuke 110F',40,80],['サスケ真烈波140',30,80],['sasuke 140 裂波',30,80]]],
+    ['70〜120cm前後','中層','#D85A30',[['sasuke 120S 裂風',70,100],['sasuke 140S 裂風',70,120],['邪道スーサン',30,100,130],['ローリングベイト77',50,150],['レンジバイブ70ES',50,200]]],
+    ['100cm〜ボトム','ボトム','#7F77DD',[['VJ-16',80,200],['鉄PAN 14/20/26g ×3',100,200],['レビン ミニヘビー',100,200],['ナレージ65',100,200],['ジョルティ15g',100,200],['サリュー30g',100,200]]]
+  ];
+  const p = v => v / 200 * 100;
+  const COL = 'grid-template-columns:minmax(0,11em) minmax(0,1fr);display:grid;gap:10px;align-items:center';
+  const track = 'position:relative;height:10px;background:rgba(128,128,128,.15);border-radius:5px';
+  let h = '<div class="sub">水深別ルアーローテーション</div>' +
+    '<div class="meta">水面から深い方向へ探るイメージ（手持ち30本）</div>' +
+    '<div class="meta" style="display:flex;gap:14px;margin:6px 0">' +
+      '<span><span style="display:inline-block;width:16px;height:8px;border-radius:4px;background:#878787"></span> 主なレンジ</span>' +
+      '<span><span style="display:inline-block;width:16px;height:8px;border-radius:4px;background:#878787;opacity:.3"></span> 沈めて届くレンジ（シンキング）</span></div>' +
+    '<div style="' + COL + '"><span></span><div class="meta" style="position:relative;height:16px">' +
+      [0,50,100,150,200].map(v => '<span style="position:absolute;left:' + p(v) + '%;transform:translateX(-' + (v === 200 ? 100 : v ? 50 : 0) + '%)">' + (v === 200 ? '200cm〜' : v) + '</span>').join('') + '</div></div>';
+  G.forEach(([rg, lb, c, items]) => {
+    h += '<div style="' + COL + ';margin:12px 0 4px"><b>' + rg + '</b><span class="meta">' + lb + '</span></div>';
+    items.forEach(([n, a, b, e]) => {
+      h += '<div style="' + COL + ';height:24px"><span style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(n) + '</span><div style="' + track + '">' +
+        (e ? '<div style="position:absolute;top:0;height:10px;border-radius:0 5px 5px 0;opacity:.3;left:' + p(b) + '%;width:' + p(e - b) + '%;background:' + c + '"></div>' : '') +
+        '<div style="position:absolute;top:0;height:10px;border-radius:5px;left:' + p(a) + '%;width:' + Math.max(p(b - a), 2) + '%;background:' + c + '"></div></div></div>';
+    });
+  });
+  h += '<div class="meta" style="margin-top:10px">※実釣での使い分けを整理した目安です。メーカーの公表レンジと実際の水深は同じ意味ではありません。流れの強さ・巻き速度・ラインの角度で変わります。</div>';
+  const card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '12px'; card.innerHTML = h;
+  box.insertAdjacentElement('afterend', card);
+})();
