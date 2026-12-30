@@ -78,12 +78,27 @@ details[open]>summary::after{content:" ▲"}
 .fold{padding:12px 14px;margin-bottom:12px}
 .fold>summary{font-size:15px}
 .fold[open]>summary{margin-bottom:8px}
+.tabs{display:flex;gap:6px;margin:4px 0 12px}
+.tab{font:inherit;flex:1;font-size:15px;font-weight:700;padding:9px 0;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{font:inherit;font-size:15px;font-weight:700;padding:10px 16px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.sub2{background:var(--chip);color:var(--ink);border:1px solid var(--line);font-weight:400;font-size:13px;padding:7px 12px}
+.inp{font:inherit;font-size:15px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.trip{border-top:1px dashed var(--line);padding:10px 0}
+.use{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0}
+.warnbar{background:var(--warn);color:#fff;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:10px}
+.err{color:var(--warn);font-size:13px;min-height:1em}
 </style>
 </head>
 <body>
 <main>
   <h1>新潟シーバス LURE SELECTOR</h1>
   <p class="lead">条件を選ぶと、今投げる1本と投げ方が出ます。選ばない項目は無視されます。</p>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-sel" aria-selected="true" aria-controls="tab-sel">🎯 ルアー選択</button>
+    <button class="tab" role="tab" id="t-log" aria-selected="false" aria-controls="tab-log">📝 釣行記録</button>
+  </div>
+  <section id="tab-sel" role="tabpanel" aria-labelledby="t-sel">
   <div id="toppick" class="toppick" role="button" tabindex="0" aria-label="今投げる1本へ移動"></div>
 
   <div id="tidebox"></div>
@@ -103,11 +118,16 @@ details[open]>summary::after{content:" ▲"}
   <details class="panel fold" id="boxwrap"><summary id="boxsum">📦 手持ちルアー・水深図</summary>
   <div id="boxlist"></div>
   </details>
+  </section>
+  <section id="tab-log" role="tabpanel" aria-labelledby="t-log" hidden>
+  <div id="logapp"></div>
+  </section>
 </main>
 
 <script src="tide.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script src="log.js"></script>
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>

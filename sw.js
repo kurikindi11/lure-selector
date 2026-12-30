@@ -1,5 +1,5 @@
-const CACHE = 'lure-selector-v18';
-const ASSETS = ['./', './index.html', './tide.js', './data.js', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
+const CACHE = 'lure-selector-v19';
+const ASSETS = ['./', './index.html', './tide.js', './data.js', './app.js', './log.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
